@@ -42,3 +42,11 @@ Gemini ou NVIDIA, uma ativa por vez, chave guardada criptografada so no aparelho
 - Modelo NVIDIA antigo (fim de vida, erro 410) trocado por modelo atual, com modelos reserva da mesma IA se um sair do ar.
 - Erros da IA em mensagem curta em português, sem JSON cru na tela.
 - Acentos corrigidos nos textos do aplicativo.
+
+## 1.4 - captura automática corrigida
+
+- Causa do não funcionar: em aplicativo Flutter a árvore de acessibilidade vem quase vazia e a captura desistia antes do print. Agora o print sai mesmo sem textos.
+- Captura ao trocar de janela e ao tocar, com descarte de tela repetida pelo conteúdo do print.
+- Botão flutuante Capturar por cima do aplicativo alvo, com a contagem de telas; segurar abre o Crafting.
+- Diagnóstico na aba Prints: acessibilidade ligada, serviço rodando, pacote alvo, último app visto, quantas capturas e último erro.
+- Ao voltar para o Crafting, a captura importa sozinha para prints, mapa e plano. Sem passo manual escondido.

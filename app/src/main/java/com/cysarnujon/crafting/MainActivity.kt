@@ -39,6 +39,19 @@ class MainActivity : Activity() {
         if (Atualizacao.deveVerificarHoje(this)) verificarAtualizacao(silencioso = true)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Voltou pro Crafting: importa a captura sozinho, sem passo manual.
+        val p = atual
+        if (p != null && p.pacote.isNotBlank()) {
+            val (telas, prints) = importarCaptura(p, silencioso = true)
+            if (telas > 0 || prints > 0) {
+                aviso("Captura importada sozinha: $telas tela(s) e $prints print(s)")
+                mostrarProjeto()
+            }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         tratarCompartilhado(intent)
@@ -327,22 +340,32 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun importarCaptura(p: Projeto) {
-        if (p.pacote.isBlank()) { aviso("Este estudo não tem pacote. Use app instalado ou APK."); return }
+    private fun importarCaptura(p: Projeto, silencioso: Boolean = false): Pair<Int, Int> {
+        if (p.pacote.isBlank()) {
+            if (!silencioso) aviso("Este estudo não tem pacote. Use app instalado ou APK.")
+            return 0 to 0
+        }
         val pasta = Captura.pasta(this, p.pacote)
         val registros = pasta.listFiles { f -> f.extension == "json" }?.sortedBy { it.name }.orEmpty()
-        if (registros.isEmpty()) {
-            aviso("Nenhuma tela capturada ainda. Ligue a captura e navegue no ${p.nome}.")
-            return
+        val prefs = getSharedPreferences("captura-importada", MODE_PRIVATE)
+        val jaImportados = prefs.getStringSet(p.pacote, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val novos = registros.filter { it.name !in jaImportados }
+        if (novos.isEmpty()) {
+            if (!silencioso) aviso(
+                if (registros.isEmpty()) "Nenhuma tela capturada ainda. Ligue a captura, abra o ${p.nome} e navegue nele."
+                else "Nada novo pra importar: ${registros.size} tela(s) já estão no estudo.")
+            return 0 to 0
         }
         var telas = 0; var prints = 0
-        registros.forEach { arquivo ->
+        novos.forEach { arquivo ->
+            jaImportados.add(arquivo.name)
             runCatching {
                 val json = org.json.JSONObject(arquivo.readText())
                 val textos = json.optJSONArray("textos")
                 val lista = mutableListOf<String>()
                 if (textos != null) for (i in 0 until textos.length()) lista.add(textos.optString(i))
-                val titulo = lista.firstOrNull { it.length in 3..40 } ?: "Tela capturada"
+                val titulo = lista.firstOrNull { it.length in 3..40 }
+                    ?: "Tela capturada ${p.prints.size + 1}"
                 if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(titulo, true) }) {
                     p.mapa.add(MapaItem("Tela", titulo,
                         "Automático (captura): " + lista.take(14).joinToString(" | ")))
@@ -362,12 +385,21 @@ class MainActivity : Activity() {
                 }
             }
         }
-        Automacao.automatizar(p); salvar(); mostrarProjeto()
-        aviso("Captura importada: $telas tela(s) e $prints print(s). Mapa e plano atualizados.")
+        prefs.edit().putStringSet(p.pacote, jaImportados).apply()
+        Automacao.automatizar(p); salvar()
+        if (!silencioso) {
+            mostrarProjeto()
+            aviso("Captura importada: $telas tela(s) e $prints print(s). Mapa e plano atualizados.")
+        }
+        return telas to prints
     }
 
     // ---------- Projeto ----------
-    fun abrirProjeto(p: Projeto) { atual = p; aba = "Estudo"; mostrarProjeto() }
+    fun abrirProjeto(p: Projeto) {
+        atual = p; aba = "Estudo"
+        if (p.pacote.isNotBlank()) Captura.definirAlvo(this, p.pacote)
+        mostrarProjeto()
+    }
 
     private fun salvar() { atual?.let { Repositorio.salvar(this, it) } }
 
@@ -422,9 +454,11 @@ class MainActivity : Activity() {
         val automatico = cartao()
         automatico.addView(texto("Captura automática", 17f, Tema.texto, true))
         automatico.addView(texto(
-            if (Captura.ativa(this)) "Ligada. Abra o ${p.nome} e navegue: cada tela vira print e mapa sozinha. Depois toque em Importar captura."
-            else "Ligue a acessibilidade do Crafting uma vez. Depois e só navegar no ${p.nome}: cada tela vira print e mapa sozinha, sem você mandar nada.",
+            if (Captura.ativa(this)) "Ligada. Toque em Abrir o alvo e navegue no ${p.nome}: cada tela vira print sozinha, tem botão flutuante Capturar por cima dele, e ao voltar pra cá importa tudo sozinho."
+            else "Ligue a acessibilidade do Crafting uma vez. Depois é só navegar no ${p.nome}: cada tela vira print sozinha e importa sozinha ao voltar, sem você mandar nada.",
             14f, Tema.suave))
+        automatico.espaco(this, 8)
+        automatico.addView(texto(Captura.diagnostico(this, p.pacote), 13f, Tema.verde))
         automatico.espaco(this, 8)
         automatico.linhaBotoes(this,
             botao(if (Captura.ativa(this)) "Abrir o alvo" else "Ligar captura", true) {
@@ -438,7 +472,7 @@ class MainActivity : Activity() {
                     runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                 }
             },
-            botao("Importar captura") { importarCaptura(p) })
+            botao("Atualizar diagnóstico") { mostrarProjeto() })
         c.addView(automatico); c.espaco(this)
         c.linhaBotoes(this,
             botao("Importar de uma pasta") {
