@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="captura_nome">Crafting - captura automatica</string>
+    <string name="captura_descricao">Ao navegar no aplicativo alvo, guarda sozinho o print e os textos de cada tela para o estudo de reconstrucao. Nada sai do aparelho.</string>
+</resources>

@@ -6,7 +6,9 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
@@ -26,6 +28,7 @@ class MainActivity : Activity() {
     companion object {
         private const val PEDIR_APK = 10
         private const val PEDIR_PRINTS = 11
+        private const val PEDIR_PASTA = 12
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,6 +36,7 @@ class MainActivity : Activity() {
         projetos = Repositorio.listar(this)
         tratarCompartilhado(intent)
         mostrarInicio()
+        if (Atualizacao.deveVerificarHoje(this)) verificarAtualizacao(silencioso = true)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -86,7 +90,7 @@ class MainActivity : Activity() {
                     if (nome.isBlank()) aviso("Escreva o nome do alvo") else {
                         val p = Projeto(Repositorio.novoId(), nome)
                         p.origem = "Manual, por prints"
-                        Plano.garantirComparacao(p)
+                        Automacao.automatizar(p)
                         projetos.add(0, p); Repositorio.salvar(this, p); abrirProjeto(p)
                     }
                 }.setNegativeButton("Cancelar", null).show()
@@ -120,11 +124,55 @@ class MainActivity : Activity() {
             c.addView(cartao); c.espaco(this, 10)
         }
         c.espaco(this, 6)
+        val atualizacao = cartao()
+        atualizacao.addView(texto("Atualizar o Crafting", 16f, Tema.texto, true))
+        atualizacao.addView(texto("Versao instalada: ${Atualizacao.versaoAtual(this)}. Olha no GitHub se saiu versao nova, baixa e instala por cima.", 14f, Tema.suave))
+        atualizacao.espaco(this, 8)
+        atualizacao.addView(botao("Verificar atualizacao", true) { verificarAtualizacao(silencioso = false) })
+        c.addView(atualizacao); c.espaco(this, 10)
         val regra = cartao()
         regra.addView(texto("Regra clean-room", 16f, Tema.amarelo, true))
         regra.addView(texto("Reconstruir o que o aplicativo faz, nunca o que ele possui: sem codigo, logo, nome, texto ou conteudo do original.", 14f, Tema.suave))
         c.addView(regra)
         tela(c)
+    }
+
+    private fun verificarAtualizacao(silencioso: Boolean) {
+        if (!silencioso) aviso("Procurando versao nova...")
+        thread {
+            val nova = runCatching { Atualizacao.verificar(this) }.getOrNull()
+            runOnUiThread {
+                if (nova == null) {
+                    if (!silencioso) aviso("Ja esta na versao mais nova (${Atualizacao.versaoAtual(this)})")
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle("Crafting ${nova.versao} disponivel")
+                        .setMessage("Voce esta na ${Atualizacao.versaoAtual(this)}. Baixar (${tamanhoLegivel(nova.tamanho)}) e instalar por cima?")
+                        .setPositiveButton("Atualizar") { _, _ -> baixarAtualizacao(nova) }
+                        .setNegativeButton("Depois", null).show()
+                }
+            }
+        }
+    }
+
+    private fun baixarAtualizacao(nova: Atualizacao.VersaoNova) {
+        val dialogo = AlertDialog.Builder(this)
+            .setTitle("Baixando Crafting ${nova.versao}")
+            .setMessage("0%").setCancelable(false).show()
+        thread {
+            val resultado = runCatching {
+                Atualizacao.baixar(this, nova) { pct ->
+                    runOnUiThread { dialogo.setMessage(if (pct >= 0) "$pct%" else "Baixando...") }
+                }
+            }
+            runOnUiThread {
+                dialogo.dismiss()
+                resultado.onSuccess { arquivo ->
+                    runCatching { Atualizacao.instalar(this, arquivo) }
+                        .onFailure { aviso("Baixou, mas nao abriu a instalacao: ${it.message}") }
+                }.onFailure { aviso("Nao consegui baixar: ${it.message}") }
+            }
+        }
     }
 
     private fun mostrarAppsInstalados() {
@@ -146,7 +194,7 @@ class MainActivity : Activity() {
             cartao.setOnClickListener {
                 runCatching { Estudo.estudarInstalado(this, app.pacote) }
                     .onSuccess { p ->
-                        Plano.garantirComparacao(p); projetos.add(0, p)
+                        Automacao.automatizar(p); projetos.add(0, p)
                         Repositorio.salvar(this, p); abrirProjeto(p)
                     }
                     .onFailure { aviso("Nao consegui estudar: ${it.message}") }
@@ -187,7 +235,7 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 resultado.onSuccess { p ->
-                    Plano.garantirComparacao(p); projetos.add(0, p)
+                    Automacao.automatizar(p); projetos.add(0, p)
                     Repositorio.salvar(this, p); abrirProjeto(p)
                 }.onFailure { aviso("Nao consegui estudar: ${it.message}") }
             }
@@ -200,6 +248,7 @@ class MainActivity : Activity() {
         if (resultCode != RESULT_OK || data == null) return
         when (requestCode) {
             PEDIR_APK -> data.data?.let { estudarUri(it) }
+            PEDIR_PASTA -> data.data?.let { importarPasta(it) }
             PEDIR_PRINTS -> {
                 val p = atual ?: return
                 val uris = mutableListOf<Uri>()
@@ -214,14 +263,107 @@ class MainActivity : Activity() {
                             contentResolver.openInputStream(uri)?.use { entrada ->
                                 destino.outputStream().use { entrada.copyTo(it) }
                             }
-                            p.prints.add(PrintItem(destino.name)); adicionados++
+                            val nomeTela = nomeDoUri(uri).substringBeforeLast('.')
+                                .replace(Regex("[-_]+"), " ").trim()
+                                .takeIf { it.isNotBlank() && !it.all { ch -> ch.isDigit() } }
+                                ?: "Tela ${p.prints.size + 1}"
+                            p.prints.add(PrintItem(destino.name, nomeTela))
+                            if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(nomeTela, true) }) {
+                                p.mapa.add(MapaItem("Tela", nomeTela, "Automatico: print importado."))
+                            }
+                            adicionados++
                         }
                     }
+                    Automacao.automatizar(p)
                     Repositorio.salvar(this, p)
-                    runOnUiThread { aviso("$adicionados print(s) recebido(s)"); mostrarProjeto() }
+                    runOnUiThread { aviso("$adicionados print(s) recebido(s), mapa e plano atualizados"); mostrarProjeto() }
                 }
             }
         }
+    }
+
+    private fun importarPasta(arvore: Uri) {
+        val p = atual ?: return
+        aviso("Importando prints da pasta...")
+        thread {
+            var adicionados = 0
+            runCatching {
+                val docId = DocumentsContract.getTreeDocumentId(arvore)
+                val filhos = DocumentsContract.buildChildDocumentsUriUsingTree(arvore, docId)
+                contentResolver.query(filhos, arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0); val nome = cursor.getString(1) ?: ""
+                        val tipo = cursor.getString(2) ?: ""
+                        if (!tipo.startsWith("image/")) continue
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(arvore, id)
+                        runCatching {
+                            val destino = File(Repositorio.pastaPrints(this, p),
+                                "print-" + System.currentTimeMillis() + "-" + adicionados + ".img")
+                            contentResolver.openInputStream(uri)?.use { entrada ->
+                                destino.outputStream().use { entrada.copyTo(it) }
+                            }
+                            val nomeTela = nome.substringBeforeLast('.')
+                                .replace(Regex("[-_]+"), " ").trim()
+                                .takeIf { it.isNotBlank() && !it.all { ch -> ch.isDigit() } }
+                                ?: "Tela ${p.prints.size + 1}"
+                            p.prints.add(PrintItem(destino.name, nomeTela))
+                            if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(nomeTela, true) }) {
+                                p.mapa.add(MapaItem("Tela", nomeTela, "Automatico: print importado da pasta."))
+                            }
+                            adicionados++
+                        }
+                    }
+                }
+            }
+            Automacao.automatizar(p); Repositorio.salvar(this, p)
+            runOnUiThread {
+                aviso(if (adicionados > 0) "$adicionados print(s) importado(s), mapa e plano atualizados"
+                      else "Nenhuma imagem nessa pasta")
+                mostrarProjeto()
+            }
+        }
+    }
+
+    private fun importarCaptura(p: Projeto) {
+        if (p.pacote.isBlank()) { aviso("Este estudo nao tem pacote. Use app instalado ou APK."); return }
+        val pasta = Captura.pasta(this, p.pacote)
+        val registros = pasta.listFiles { f -> f.extension == "json" }?.sortedBy { it.name }.orEmpty()
+        if (registros.isEmpty()) {
+            aviso("Nenhuma tela capturada ainda. Ligue a captura e navegue no ${p.nome}.")
+            return
+        }
+        var telas = 0; var prints = 0
+        registros.forEach { arquivo ->
+            runCatching {
+                val json = org.json.JSONObject(arquivo.readText())
+                val textos = json.optJSONArray("textos")
+                val lista = mutableListOf<String>()
+                if (textos != null) for (i in 0 until textos.length()) lista.add(textos.optString(i))
+                val titulo = lista.firstOrNull { it.length in 3..40 } ?: "Tela capturada"
+                if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(titulo, true) }) {
+                    p.mapa.add(MapaItem("Tela", titulo,
+                        "Automatico (captura): " + lista.take(14).joinToString(" | ")))
+                    telas++
+                }
+                lista.filter { it.length in 3..30 }.take(20).forEach { texto ->
+                    if (p.mapa.none { it.tipo == "Funcao" && it.nome.equals(texto, true) }) {
+                        p.mapa.add(MapaItem("Funcao", texto, "Automatico (captura): texto visivel na tela $titulo."))
+                    }
+                }
+                val png = File(pasta, arquivo.nameWithoutExtension + ".png")
+                if (png.exists() && p.prints.none { it.arquivo == png.name }) {
+                    val destino = File(Repositorio.pastaPrints(this, p), png.name)
+                    png.copyTo(destino, overwrite = true)
+                    p.prints.add(PrintItem(destino.name, titulo, "Captura automatica"))
+                    prints++
+                }
+            }
+        }
+        Automacao.automatizar(p); salvar(); mostrarProjeto()
+        aviso("Captura importada: $telas tela(s) e $prints print(s). Mapa e plano atualizados.")
     }
 
     // ---------- Projeto ----------
@@ -262,22 +404,52 @@ class MainActivity : Activity() {
         c.addView(cartao); c.espaco(this)
         val fluxo = cartao()
         fluxo.addView(texto("Proximos passos", 17f, Tema.texto, true))
-        fluxo.addView(texto("1. Prints das telas principais\n2. Mapa de telas, funcoes e dados\n3. Plano de reconstrucao\n4. Comparar e corrigir", 14f, Tema.suave))
+        fluxo.addView(texto("O mapa e o plano ja nascem automaticos do estudo. Para as telas internas: captura automatica ou prints na aba Prints.", 14f, Tema.suave))
         fluxo.espaco(this)
+        fluxo.addView(botao("Automatizar agora (mapa + plano, sem IA)", true) {
+            val novos = Automacao.automatizar(p); salvar(); mostrarProjeto()
+            aviso("Pronto: $novos item(ns) novos no mapa e plano gerado")
+        })
+        fluxo.espaco(this, 8)
         fluxo.linhaBotoes(this,
-            botao("Mandar prints", true) { aba = "Prints"; mostrarProjeto() },
-            botao("Mapear") { aba = "Mapa"; mostrarProjeto() })
+            botao("Mandar prints") { aba = "Prints"; mostrarProjeto() },
+            botao("Ver mapa") { aba = "Mapa"; mostrarProjeto() })
         c.addView(fluxo)
     }
 
     private fun abaPrints(c: LinearLayout, p: Projeto) {
-        c.addView(botao("Receber prints", true) {
+        val automatico = cartao()
+        automatico.addView(texto("Captura automatica", 17f, Tema.texto, true))
+        automatico.addView(texto(
+            if (Captura.ativa(this)) "Ligada. Abra o ${p.nome} e navegue: cada tela vira print e mapa sozinha. Depois toque em Importar captura."
+            else "Ligue a acessibilidade do Crafting uma vez. Depois e so navegar no ${p.nome}: cada tela vira print e mapa sozinha, sem voce mandar nada.",
+            14f, Tema.suave))
+        automatico.espaco(this, 8)
+        automatico.linhaBotoes(this,
+            botao(if (Captura.ativa(this)) "Abrir o alvo" else "Ligar captura", true) {
+                if (p.pacote.isNotBlank()) Captura.definirAlvo(this, p.pacote)
+                if (Captura.ativa(this)) {
+                    val abrir = packageManager.getLaunchIntentForPackage(p.pacote)
+                    if (abrir != null) startActivity(abrir)
+                    else aviso("Nao consegui abrir o ${p.nome}. Abra voce e navegue nele.")
+                } else {
+                    aviso("Ligue: Crafting - captura automatica")
+                    runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                }
+            },
+            botao("Importar captura") { importarCaptura(p) })
+        c.addView(automatico); c.espaco(this)
+        c.linhaBotoes(this,
+            botao("Importar de uma pasta") {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PEDIR_PASTA)
+            },
+            botao("Receber prints") {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE); type = "image/*"
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             }
             startActivityForResult(intent, PEDIR_PRINTS)
-        })
+            })
         c.espaco(this)
         if (p.prints.isEmpty()) {
             val vazio = cartao()
@@ -324,6 +496,11 @@ class MainActivity : Activity() {
     }
 
     private fun abaMapa(c: LinearLayout, p: Projeto) {
+        c.addView(botao("Gerar mapa automatico do estudo", true) {
+            val novos = Automacao.automatizar(p); salvar(); mostrarProjeto()
+            aviso("$novos item(ns) novos no mapa")
+        })
+        c.espaco(this)
         listOf("Tela", "Funcao", "Dado").forEach { tipo ->
             val itens = p.mapa.filter { it.tipo == tipo }
             c.addView(texto(when (tipo) { "Tela" -> "Telas"; "Funcao" -> "Funcoes"; else -> "Dados" } + " (${itens.size})", 17f, Tema.texto, true))
@@ -352,7 +529,7 @@ class MainActivity : Activity() {
 
     private fun abaPlano(c: LinearLayout, p: Projeto) {
         c.linhaBotoes(this,
-            botao("Gerar plano", true) { p.plano = Plano.gerar(p); salvar(); mostrarProjeto() },
+            botao("Gerar plano automatico", true) { Automacao.automatizar(p); salvar(); mostrarProjeto() },
             botao("Compartilhar") {
                 if (p.plano.isBlank()) p.plano = Plano.gerar(p)
                 salvar()
@@ -368,7 +545,7 @@ class MainActivity : Activity() {
     }
 
     private fun abaComparar(c: LinearLayout, p: Projeto) {
-        Plano.garantirComparacao(p)
+        Automacao.automatizar(p)
         val feitos = p.comparacao.count { it.feito }
         c.addView(texto("$feitos de ${p.comparacao.size} conferidos", 16f, Tema.verde, true))
         c.espaco(this)

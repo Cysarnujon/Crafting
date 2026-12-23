@@ -22,3 +22,10 @@ Gemini ou NVIDIA, uma ativa por vez, chave guardada criptografada so no aparelho
 ## Versao
 
 1.0 - primeiro estudo completo: estrutura, prints, mapa, plano, comparacao e IA opcional.
+
+## 1.1 - automatico e atualizacao por dentro
+
+- Mapa e plano nascem automaticos do estudo da estrutura (telas, funcoes e dados inferidos de componentes, permissoes e tecnologia), sem IA e sem chave.
+- Captura automatica por acessibilidade: navegando no aplicativo alvo, cada tela vira print e textos visiveis guardados no aparelho; importar captura monta telas, funcoes, prints, mapa e plano sozinho.
+- Importar prints de uma pasta inteira, com nome da tela e mapa automaticos.
+- Atualizar o Crafting por dentro do app: verifica a ultima release no GitHub (silencioso uma vez por dia), baixa o APK com progresso e abre a instalacao por cima.
