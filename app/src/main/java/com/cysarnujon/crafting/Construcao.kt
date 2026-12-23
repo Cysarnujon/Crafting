@@ -43,22 +43,22 @@ object Construcao {
             Modulo("Dados", "$base/Dados.kt", "Dados",
                 "Guardar e ler os dados locais do aplicativo: " +
                     p.mapa.filter { it.tipo == "Dado" }.joinToString("; ") { it.nome + " (" + it.detalhe + ")" }
-                        .ifBlank { "registros do usuario" } + ". Usar SharedPreferences/arquivos, sem biblioteca externa.")
+                        .ifBlank { "registros do usuário" } + ". Usar SharedPreferences/arquivos, sem biblioteca externa.")
         )
         val telas = p.mapa.filter { it.tipo == "Tela" }.take(10)
         if (telas.isEmpty()) {
             lista.add(Modulo("Tela inicial", "$base/TelaInicial.kt", "TelaInicial",
-                "Tela inicial do aplicativo, com as funcoes principais do mapa.", tela = true))
+                "Tela inicial do aplicativo, com as funções principais do mapa.", tela = true))
         } else telas.forEach { tela ->
             val objeto = "Tela" + nomeObjeto(tela.nome)
             lista.add(Modulo("Tela " + tela.nome, "$base/$objeto.kt", objeto,
                 "Tela \"" + tela.nome + "\": " + tela.detalhe.ifBlank { "reconstruir a partir do mapa e dos prints" }, tela = true))
         }
-        lista.add(Modulo("Funcoes", "$base/Funcoes.kt", "Funcoes",
-            "Funcoes do aplicativo: " + p.mapa.filter { it.tipo == "Funcao" }
-                .joinToString("; ") { it.nome + " (" + it.detalhe + ")" }.ifBlank { "funcoes principais" }))
+        lista.add(Modulo("Funções", "$base/Funcoes.kt", "Funções",
+            "Funções do aplicativo: " + p.mapa.filter { it.tipo == "Função" }
+                .joinToString("; ") { it.nome + " (" + it.detalhe + ")" }.ifBlank { "funções principais" }))
         lista.add(Modulo("Ajustes", "$base/Ajustes.kt", "Ajustes",
-            "Tela de ajustes: tema, permissoes, backup/exportacao e sobre.", tela = true))
+            "Tela de ajustes: tema, permissões, backup/exportação e sobre.", tela = true))
         return lista
     }
 
@@ -120,7 +120,7 @@ object Construcao {
         escrever(raiz, ".github/workflows/build.yml", workflow(nome))
         escrever(raiz, "README.md",
             "# $nome\n\nReconstrucao clean-room feita pelo Crafting a partir do estudo de ${p.nome}.\n" +
-            "Nome, visual e textos proprios. Nada de codigo ou conteudo do original.\n\n" +
+            "Nome, visual e textos próprios. Nada de código ou conteúdo do original.\n\n" +
             Plano.gerar(p) + "\n")
         // Modulos: cria o molde so se ainda nao existe (nao apaga codigo da IA).
         modulos(p).forEach { modulo ->
@@ -232,21 +232,21 @@ object Construcao {
             progresso("Gerando ${modulo.nome} (${indice + 1}/${lista.size})...")
             val contrato = if (modulo.tela)
                 "object ${modulo.objeto} com fun criarTela(ctx: Context): View, tela completa e funcional em Android Views (sem Compose, sem biblioteca externa)"
-            else "object ${modulo.objeto} com fun iniciar(ctx: Context) e as funcoes publicas que as telas usam"
+            else "object ${modulo.objeto} com fun iniciar(ctx: Context) e as funções públicas que as telas usam"
             val instrucao = """
                 Escreva UM arquivo Kotlin completo para um aplicativo Android novo (clean-room).
-                Responda SO com o codigo Kotlin, sem explicacao e sem cerca de codigo.
+                Responda SO com o código Kotlin, sem explicacao e sem cerca de código.
                 Regras obrigatorias:
                 - package $pacote
                 - $contrato
                 - So Android SDK e Kotlin padrao. Nada de AndroidX, Compose ou biblioteca externa.
-                - Nome, textos e visual proprios. Nada do aplicativo original.
-                - Codigo que compila: imports certos, sem referencia a arquivo que nao existe.
-                - Pode usar Dados.iniciar(ctx) e Funcoes se precisar; nao invente outros objetos.
-                Modulo: ${modulo.nome}
+                - Nome, textos e visual próprios. Nada do aplicativo original.
+                - Código que compila: imports certos, sem referencia a arquivo que não existe.
+                - Pode usar Dados.iniciar(ctx) e Funções se precisar; não invente outros objetos.
+                Módulo: ${modulo.nome}
                 O que ele faz: ${modulo.descricao}
-                Aplicativo: ${nomeClone(p)}, reconstrucao funcional de um alvo estudado por fora.
-                Mapa completo (telas, funcoes, dados):
+                Aplicativo: ${nomeClone(p)}, reconstrução funcional de um alvo estudado por fora.
+                Mapa completo (telas, funções, dados):
                 ${Plano.gerar(p).take(7000)}
             """.trimIndent()
             val resposta = Ia.perguntar(ctx, instrucao)
@@ -256,13 +256,13 @@ object Construcao {
                 progresso("${modulo.nome}: fora do contrato, mantido o molde")
             } else {
                 escrever(raiz, modulo.arquivo, codigo.trim() + "\n")
-                registrar(p, "Modulo ${modulo.nome} gerado pela IA (${codigo.length} caracteres).")
+                registrar(p, "Módulo ${modulo.nome} gerado pela IA (${codigo.length} caracteres).")
                 progresso("${modulo.nome} pronto")
             }
             Repositorio.salvar(ctx, p)
         }
         gerarEsqueleto(ctx, p) // atualiza MainActivity e lista de arquivos sem apagar modulos
-        progresso("Codigo gerado: ${p.arquivosGerados.size} arquivos")
+        progresso("Código gerado: ${p.arquivosGerados.size} arquivos")
     }
 
     private fun limparCodigo(resposta: String): String {
@@ -297,7 +297,7 @@ object Construcao {
     /** Envia todos os arquivos gerados para dono/repo (cria o repo se nao existir). */
     fun enviarGithub(ctx: Context, p: Projeto, progresso: (String) -> Unit) {
         val token = Ia.lerSegredo(ctx, "github")
-            ?: throw IllegalStateException("Cole o token do GitHub primeiro (fica so neste aparelho).")
+            ?: throw IllegalStateException("Cole o token do GitHub primeiro (fica só neste aparelho).")
         val repo = p.repoGithub.trim().removePrefix("https://github.com/").trim('/')
         if (!repo.contains('/')) throw IllegalStateException("Escreva o repositorio como dono/nome.")
         if (p.arquivosGerados.isEmpty()) gerarEsqueleto(ctx, p)
@@ -307,7 +307,7 @@ object Construcao {
             val nome = repo.substringAfter('/')
             val (codigo, resposta) = github(token, "POST", "/user/repos",
                 JSONObject().put("name", nome).put("private", false).put("auto_init", true))
-            if (codigo !in 200..299) throw IllegalStateException("Nao consegui criar o repo ($codigo): ${resposta.take(200)}")
+            if (codigo !in 200..299) throw IllegalStateException("Não consegui criar o repo ($codigo): ${resposta.take(200)}")
             Thread.sleep(2000)
         } else if (codigoRepo !in 200..299) {
             throw IllegalStateException("GitHub respondeu $codigoRepo ao abrir $repo. Confira o token e o nome.")
@@ -330,11 +330,11 @@ object Construcao {
             val (codigo, resposta) = github(token, "PUT", "/repos/$repo/contents/$caminho", corpo)
             if (codigo !in 200..299) {
                 val dica = if (caminho.contains(".github/workflows"))
-                    " O token precisa da permissao Workflows para esse arquivo." else ""
+                    " O token precisa da permissão Workflows para esse arquivo." else ""
                 throw IllegalStateException("Falhou em $caminho ($codigo): ${resposta.take(200)}$dica")
             }
         }
-        registrar(p, "Codigo enviado para $repo (${arquivos.size} arquivos). Build disparado pelo push.")
+        registrar(p, "Código enviado para $repo (${arquivos.size} arquivos). Build disparado pelo push.")
         Repositorio.salvar(ctx, p)
         progresso("Enviado para $repo. O build comecou no GitHub Actions.")
     }
@@ -389,7 +389,7 @@ object Construcao {
                 if (estado.estado == "completed") break
                 Thread.sleep(30000)
             }
-            val fim = estado ?: throw IllegalStateException("Nenhum build encontrado. Envie o codigo primeiro.")
+            val fim = estado ?: throw IllegalStateException("Nenhum build encontrado. Envie o código primeiro.")
             if (fim.conclusao == "success") {
                 registrar(p, "Build aprovado no GitHub Actions: ${fim.url}")
                 Repositorio.salvar(ctx, p)
@@ -403,13 +403,13 @@ object Construcao {
             val erro = erroDoBuild(ctx, p, fim.id)
             registrar(p, "Build falhou (volta $volta). Erro: " + erro.take(600))
             Repositorio.salvar(ctx, p)
-            if (erro.isBlank()) { progresso("Build falhou, mas nao consegui ler o log. Veja: ${fim.url}"); return }
-            progresso("Build falhou. Pedindo correcao para a IA...")
+            if (erro.isBlank()) { progresso("Build falhou, mas não consegui ler o log. Veja: ${fim.url}"); return }
+            progresso("Build falhou. Pedindo correção para a IA...")
             corrigirComIa(ctx, p, erro)
             progresso("Correcao aplicada. Reenviando...")
             enviarGithub(ctx, p, progresso)
         }
-        progresso("3 voltas de correcao feitas e o build ainda nao aprovou. Veja o registro e o Actions.")
+        progresso("3 voltas de correção feitas e o build ainda não aprovou. Veja o registro e o Actions.")
     }
 
     private fun corrigirComIa(ctx: Context, p: Projeto, erro: String) {
@@ -433,7 +433,7 @@ object Construcao {
         """.trimIndent()
         val resposta = Ia.perguntar(ctx, instrucao)
         val primeira = resposta.lines().firstOrNull { it.trim().startsWith("// arquivo:") }
-            ?: throw IllegalStateException("A IA nao indicou o arquivo da correcao.")
+            ?: throw IllegalStateException("A IA não indicou o arquivo da correção.")
         val caminho = primeira.substringAfter("// arquivo:").trim()
         if (caminho !in arquivos) throw IllegalStateException("A IA indicou arquivo fora do projeto: $caminho")
         val codigo = limparCodigo(resposta.substringAfter(primeira))

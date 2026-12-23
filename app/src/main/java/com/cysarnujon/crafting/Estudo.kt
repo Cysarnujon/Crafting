@@ -75,7 +75,7 @@ object Estudo {
         }
         @Suppress("DEPRECATION")
         val info = pm.getPackageArchiveInfo(base.absolutePath, flags())
-            ?: throw IllegalArgumentException("Nao consegui ler esse APK")
+            ?: throw IllegalArgumentException("Não consegui ler esse APK")
         info.applicationInfo?.sourceDir = base.absolutePath
         info.applicationInfo?.publicSourceDir = base.absolutePath
         val nome = runCatching {
@@ -124,7 +124,7 @@ object Estudo {
             sb.append("\n\nDados do manifesto (${meta.size()}):")
             meta.keySet().sorted().take(40).forEach { sb.append("\n- $it") }
         }
-        sb.append("\n\nLeitura clean-room: isto e so estrutura publica do pacote. Nenhum codigo, imagem ou texto do original foi copiado.")
+        sb.append("\n\nLeitura clean-room: isto e só estrutura pública do pacote. Nenhum código, imagem ou texto do original foi copiado.")
         p.estudo = sb.toString()
     }
 
@@ -134,12 +134,12 @@ object Estudo {
             ZipFile(apk).use { zip ->
                 val entradas = zip.entries().toList()
                 val dex = entradas.filter { it.name.matches(Regex("classes\\d*\\.dex")) }
-                val nativas = entradas.filter { it.name.startsWith("lib/") && it.name.endsWith(".so") }
+                val nativas = entradas.filter { it.name.startsWith("lib/") && it.name.endsWith(".só") }
                 val arquiteturas = nativas.mapNotNull { it.name.split("/").getOrNull(1) }.distinct()
                 val recursos = entradas.count { it.name.startsWith("res/") }
                 val assets = entradas.filter { it.name.startsWith("assets/") && !it.isDirectory }
                 val tecnologia = when {
-                    entradas.any { it.name.contains("libflutter.so") } -> "Flutter"
+                    entradas.any { it.name.contains("libflutter.só") } -> "Flutter"
                     entradas.any { it.name.contains("libreactnative") || it.name.contains("index.android.bundle") } -> "React Native"
                     entradas.any { it.name.startsWith("lib/") && it.name.contains("libunity") } -> "Unity"
                     entradas.any { it.name.contains("libmonodroid") } -> "Xamarin/.NET"
@@ -149,7 +149,7 @@ object Estudo {
                 sb.append("\n\nEstrutura interna:")
                 sb.append("\n- Tecnologia provavel: $tecnologia")
                 sb.append("\n- Arquivos no pacote: ${entradas.size}")
-                sb.append("\n- Codigo compilado (dex): ${dex.size} arquivo(s), ${tamanhoLegivel(dex.sumOf { it.size })}")
+                sb.append("\n- Código compilado (dex): ${dex.size} arquivo(s), ${tamanhoLegivel(dex.sumOf { it.size })}")
                 sb.append("\n- Recursos (res): $recursos")
                 sb.append("\n- Assets: ${assets.size} arquivo(s), ${tamanhoLegivel(assets.sumOf { it.size })}")
                 sb.append("\n- Bibliotecas nativas: ${nativas.size}")
@@ -162,6 +162,6 @@ object Estudo {
                 if (pastasAssets.isNotEmpty()) sb.append("\n- Pastas em assets: ${pastasAssets.take(30).joinToString(", ")}")
                 sb.toString()
             }
-        }.getOrDefault("\n\nEstrutura interna: nao consegui abrir o pacote.")
+        }.getOrDefault("\n\nEstrutura interna: não consegui abrir o pacote.")
     }
 }

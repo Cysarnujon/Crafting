@@ -73,16 +73,16 @@ class MainActivity : Activity() {
     fun mostrarInicio() {
         atual = null
         val c = coluna()
-        cabecalho(c, "Clonador clean-room", "Estudar um aplicativo por fora, mapear e reconstruir do zero, com nome e visual proprios.")
+        cabecalho(c, "Clonador clean-room", "Estudar um aplicativo por fora, mapear e reconstruir do zero, com nome e visual próprios.")
         val novo = cartao()
         novo.addView(texto("Novo estudo", 18f, Tema.texto, true))
-        novo.addView(texto("Escolha o alvo. O Crafting le so a estrutura publica: pacote, versao, permissoes, componentes e recursos.", 14f, Tema.suave))
+        novo.addView(texto("Escolha o alvo. O Crafting lê só a estrutura pública: pacote, versão, permissões, componentes e recursos.", 14f, Tema.suave))
         novo.espaco(this)
         novo.linhaBotoes(this,
             botao("App instalado", true) { mostrarAppsInstalados() },
             botao("APK / APKS") { pedirArquivo() })
         novo.espaco(this, 8)
-        novo.addView(botao("Estudo manual (so prints)") {
+        novo.addView(botao("Estudo manual (só prints)") {
             val campo = campo("Nome do aplicativo alvo")
             AlertDialog.Builder(this).setTitle("Estudo manual").setView(campo)
                 .setPositiveButton("Criar") { _, _ ->
@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         if (projetos.isEmpty()) {
             val vazio = cartao()
             vazio.addView(texto("Nenhum estudo ainda.", 15f, Tema.texto, true))
-            vazio.addView(texto("Comece por um aplicativo instalado ou por um APK/APKS. Depois mande os prints das telas e mapeie telas, funcoes e dados.", 14f, Tema.suave))
+            vazio.addView(texto("Comece por um aplicativo instalado ou por um APK/APKS. Depois mande os prints das telas e mapeie telas, funções e dados.", 14f, Tema.suave))
             c.addView(vazio)
         }
         projetos.forEach { p ->
@@ -110,13 +110,13 @@ class MainActivity : Activity() {
             cartao.addView(texto(p.nome, 17f, Tema.texto, true))
             val detalhe = listOf(p.origem, p.pacote, p.versao).filter { it.isNotBlank() }.joinToString(" - ")
             if (detalhe.isNotBlank()) cartao.addView(texto(detalhe, 13f, Tema.suave))
-            cartao.addView(texto("${p.prints.size} prints - ${p.mapa.size} itens no mapa - ${p.comparacao.count { it.feito }}/${p.comparacao.size} na comparacao", 13f, Tema.verde))
+            cartao.addView(texto("${p.prints.size} prints - ${p.mapa.size} itens no mapa - ${p.comparacao.count { it.feito }}/${p.comparacao.size} na comparação", 13f, Tema.verde))
             cartao.espaco(this, 8)
             cartao.linhaBotoes(this,
                 botao("Abrir", true) { abrirProjeto(p) },
                 botao("Apagar") {
                     AlertDialog.Builder(this).setTitle("Apagar estudo?")
-                        .setMessage("Apaga o estudo de ${p.nome}, prints e mapa. Nao tem volta.")
+                        .setMessage("Apaga o estudo de ${p.nome}, prints e mapa. Não tem volta.")
                         .setPositiveButton("Apagar") { _, _ ->
                             Repositorio.apagar(this, p); projetos.remove(p); mostrarInicio()
                         }.setNegativeButton("Cancelar", null).show()
@@ -126,28 +126,28 @@ class MainActivity : Activity() {
         c.espaco(this, 6)
         val atualizacao = cartao()
         atualizacao.addView(texto("Atualizar o Crafting", 16f, Tema.texto, true))
-        atualizacao.addView(texto("Versao instalada: ${Atualizacao.versaoAtual(this)}. Olha no GitHub se saiu versao nova, baixa e instala por cima.", 14f, Tema.suave))
+        atualizacao.addView(texto("Versão instalada: ${Atualizacao.versaoAtual(this)}. Olha no GitHub se saiu versão nova, baixa e instala por cima.", 14f, Tema.suave))
         atualizacao.espaco(this, 8)
         atualizacao.addView(botao("Verificar atualizacao", true) { verificarAtualizacao(silencioso = false) })
         c.addView(atualizacao); c.espaco(this, 10)
         val regra = cartao()
         regra.addView(texto("Regra clean-room", 16f, Tema.amarelo, true))
-        regra.addView(texto("Reconstruir o que o aplicativo faz, nunca o que ele possui: sem codigo, logo, nome, texto ou conteudo do original.", 14f, Tema.suave))
+        regra.addView(texto("Reconstruir o que o aplicativo faz, nunca o que ele possui: sem código, logo, nome, texto ou conteúdo do original.", 14f, Tema.suave))
         c.addView(regra)
         tela(c)
     }
 
     private fun verificarAtualizacao(silencioso: Boolean) {
-        if (!silencioso) aviso("Procurando versao nova...")
+        if (!silencioso) aviso("Procurando versão nova...")
         thread {
             val nova = runCatching { Atualizacao.verificar(this) }.getOrNull()
             runOnUiThread {
                 if (nova == null) {
-                    if (!silencioso) aviso("Ja esta na versao mais nova (${Atualizacao.versaoAtual(this)})")
+                    if (!silencioso) aviso("Já esta na versão mais nova (${Atualizacao.versaoAtual(this)})")
                 } else {
                     AlertDialog.Builder(this)
-                        .setTitle("Crafting ${nova.versao} disponivel")
-                        .setMessage("Voce esta na ${Atualizacao.versaoAtual(this)}. Baixar (${tamanhoLegivel(nova.tamanho)}) e instalar por cima?")
+                        .setTitle("Crafting ${nova.versao} disponível")
+                        .setMessage("Você esta na ${Atualizacao.versaoAtual(this)}. Baixar (${tamanhoLegivel(nova.tamanho)}) e instalar por cima?")
                         .setPositiveButton("Atualizar") { _, _ -> baixarAtualizacao(nova) }
                         .setNegativeButton("Depois", null).show()
                 }
@@ -169,8 +169,8 @@ class MainActivity : Activity() {
                 dialogo.dismiss()
                 resultado.onSuccess { arquivo ->
                     runCatching { Atualizacao.instalar(this, arquivo) }
-                        .onFailure { aviso("Baixou, mas nao abriu a instalacao: ${it.message}") }
-                }.onFailure { aviso("Nao consegui baixar: ${it.message}") }
+                        .onFailure { aviso("Baixou, mas não abriu a instalação: ${it.message}") }
+                }.onFailure { aviso("Não consegui baixar: ${it.message}") }
             }
         }
     }
@@ -197,7 +197,7 @@ class MainActivity : Activity() {
                         Automacao.automatizar(p); projetos.add(0, p)
                         Repositorio.salvar(this, p); abrirProjeto(p)
                     }
-                    .onFailure { aviso("Nao consegui estudar: ${it.message}") }
+                    .onFailure { aviso("Não consegui estudar: ${it.message}") }
             }
             c.addView(cartao); c.espaco(this, 8)
         }
@@ -230,14 +230,14 @@ class MainActivity : Activity() {
                 val destino = File(cacheDir, "alvo-" + nome.replace(Regex("[^A-Za-z0-9._-]"), "_"))
                 contentResolver.openInputStream(uri)?.use { entrada ->
                     destino.outputStream().use { entrada.copyTo(it) }
-                } ?: throw IllegalStateException("Nao consegui abrir o arquivo")
+                } ?: throw IllegalStateException("Não consegui abrir o arquivo")
                 Estudo.estudarArquivo(this, destino, nome)
             }
             runOnUiThread {
                 resultado.onSuccess { p ->
                     Automacao.automatizar(p); projetos.add(0, p)
                     Repositorio.salvar(this, p); abrirProjeto(p)
-                }.onFailure { aviso("Nao consegui estudar: ${it.message}") }
+                }.onFailure { aviso("Não consegui estudar: ${it.message}") }
             }
         }
     }
@@ -269,7 +269,7 @@ class MainActivity : Activity() {
                                 ?: "Tela ${p.prints.size + 1}"
                             p.prints.add(PrintItem(destino.name, nomeTela))
                             if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(nomeTela, true) }) {
-                                p.mapa.add(MapaItem("Tela", nomeTela, "Automatico: print importado."))
+                                p.mapa.add(MapaItem("Tela", nomeTela, "Automático: print importado."))
                             }
                             adicionados++
                         }
@@ -311,7 +311,7 @@ class MainActivity : Activity() {
                                 ?: "Tela ${p.prints.size + 1}"
                             p.prints.add(PrintItem(destino.name, nomeTela))
                             if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(nomeTela, true) }) {
-                                p.mapa.add(MapaItem("Tela", nomeTela, "Automatico: print importado da pasta."))
+                                p.mapa.add(MapaItem("Tela", nomeTela, "Automático: print importado da pasta."))
                             }
                             adicionados++
                         }
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
     }
 
     private fun importarCaptura(p: Projeto) {
-        if (p.pacote.isBlank()) { aviso("Este estudo nao tem pacote. Use app instalado ou APK."); return }
+        if (p.pacote.isBlank()) { aviso("Este estudo não tem pacote. Use app instalado ou APK."); return }
         val pasta = Captura.pasta(this, p.pacote)
         val registros = pasta.listFiles { f -> f.extension == "json" }?.sortedBy { it.name }.orEmpty()
         if (registros.isEmpty()) {
@@ -345,19 +345,19 @@ class MainActivity : Activity() {
                 val titulo = lista.firstOrNull { it.length in 3..40 } ?: "Tela capturada"
                 if (p.mapa.none { it.tipo == "Tela" && it.nome.equals(titulo, true) }) {
                     p.mapa.add(MapaItem("Tela", titulo,
-                        "Automatico (captura): " + lista.take(14).joinToString(" | ")))
+                        "Automático (captura): " + lista.take(14).joinToString(" | ")))
                     telas++
                 }
                 lista.filter { it.length in 3..30 }.take(20).forEach { texto ->
-                    if (p.mapa.none { it.tipo == "Funcao" && it.nome.equals(texto, true) }) {
-                        p.mapa.add(MapaItem("Funcao", texto, "Automatico (captura): texto visivel na tela $titulo."))
+                    if (p.mapa.none { it.tipo == "Função" && it.nome.equals(texto, true) }) {
+                        p.mapa.add(MapaItem("Função", texto, "Automático (captura): texto visível na tela $titulo."))
                     }
                 }
                 val png = File(pasta, arquivo.nameWithoutExtension + ".png")
                 if (png.exists() && p.prints.none { it.arquivo == png.name }) {
                     val destino = File(Repositorio.pastaPrints(this, p), png.name)
                     png.copyTo(destino, overwrite = true)
-                    p.prints.add(PrintItem(destino.name, titulo, "Captura automatica"))
+                    p.prints.add(PrintItem(destino.name, titulo, "Captura automática"))
                     prints++
                 }
             }
@@ -405,7 +405,7 @@ class MainActivity : Activity() {
         c.addView(cartao); c.espaco(this)
         val fluxo = cartao()
         fluxo.addView(texto("Proximos passos", 17f, Tema.texto, true))
-        fluxo.addView(texto("O mapa e o plano ja nascem automaticos do estudo. Para as telas internas: captura automatica ou prints na aba Prints.", 14f, Tema.suave))
+        fluxo.addView(texto("O mapa e o plano já nascem automáticos do estudo. Para as telas internas: captura automática ou prints na aba Prints.", 14f, Tema.suave))
         fluxo.espaco(this)
         fluxo.addView(botao("Automatizar agora (mapa + plano, sem IA)", true) {
             val novos = Automacao.automatizar(p); salvar(); mostrarProjeto()
@@ -420,10 +420,10 @@ class MainActivity : Activity() {
 
     private fun abaPrints(c: LinearLayout, p: Projeto) {
         val automatico = cartao()
-        automatico.addView(texto("Captura automatica", 17f, Tema.texto, true))
+        automatico.addView(texto("Captura automática", 17f, Tema.texto, true))
         automatico.addView(texto(
             if (Captura.ativa(this)) "Ligada. Abra o ${p.nome} e navegue: cada tela vira print e mapa sozinha. Depois toque em Importar captura."
-            else "Ligue a acessibilidade do Crafting uma vez. Depois e so navegar no ${p.nome}: cada tela vira print e mapa sozinha, sem voce mandar nada.",
+            else "Ligue a acessibilidade do Crafting uma vez. Depois e só navegar no ${p.nome}: cada tela vira print e mapa sozinha, sem você mandar nada.",
             14f, Tema.suave))
         automatico.espaco(this, 8)
         automatico.linhaBotoes(this,
@@ -432,9 +432,9 @@ class MainActivity : Activity() {
                 if (Captura.ativa(this)) {
                     val abrir = packageManager.getLaunchIntentForPackage(p.pacote)
                     if (abrir != null) startActivity(abrir)
-                    else aviso("Nao consegui abrir o ${p.nome}. Abra voce e navegue nele.")
+                    else aviso("Não consegui abrir o ${p.nome}. Abra você e navegue nele.")
                 } else {
-                    aviso("Ligue: Crafting - captura automatica")
+                    aviso("Ligue: Crafting - captura automática")
                     runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                 }
             },
@@ -455,7 +455,7 @@ class MainActivity : Activity() {
         if (p.prints.isEmpty()) {
             val vazio = cartao()
             vazio.addView(texto("Nenhum print ainda.", 15f, Tema.texto, true))
-            vazio.addView(texto("Mande a tela inicial inteira, adicionar, detalhe, configuracoes e cada tela importante do alvo. Anote o nome da tela em cada print.", 14f, Tema.suave))
+            vazio.addView(texto("Mande a tela inicial inteira, adicionar, detalhe, configurações e cada tela importante do alvo. Anote o nome da tela em cada print.", 14f, Tema.suave))
             c.addView(vazio)
         }
         p.prints.toList().forEachIndexed { indice, print ->
@@ -497,14 +497,14 @@ class MainActivity : Activity() {
     }
 
     private fun abaMapa(c: LinearLayout, p: Projeto) {
-        c.addView(botao("Gerar mapa automatico do estudo", true) {
+        c.addView(botao("Gerar mapa automático do estudo", true) {
             val novos = Automacao.automatizar(p); salvar(); mostrarProjeto()
             aviso("$novos item(ns) novos no mapa")
         })
         c.espaco(this)
-        listOf("Tela", "Funcao", "Dado").forEach { tipo ->
+        listOf("Tela", "Função", "Dado").forEach { tipo ->
             val itens = p.mapa.filter { it.tipo == tipo }
-            c.addView(texto(when (tipo) { "Tela" -> "Telas"; "Funcao" -> "Funcoes"; else -> "Dados" } + " (${itens.size})", 17f, Tema.texto, true))
+            c.addView(texto(when (tipo) { "Tela" -> "Telas"; "Função" -> "Funções"; else -> "Dados" } + " (${itens.size})", 17f, Tema.texto, true))
             c.espaco(this, 6)
             itens.forEach { item ->
                 val cartao = cartao()
@@ -530,12 +530,12 @@ class MainActivity : Activity() {
 
     private fun abaPlano(c: LinearLayout, p: Projeto) {
         c.linhaBotoes(this,
-            botao("Gerar plano automatico", true) { Automacao.automatizar(p); salvar(); mostrarProjeto() },
+            botao("Gerar plano automático", true) { Automacao.automatizar(p); salvar(); mostrarProjeto() },
             botao("Compartilhar") {
                 if (p.plano.isBlank()) p.plano = Plano.gerar(p)
                 salvar()
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "Plano de reconstrucao - ${p.nome}")
+                    type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "Plano de reconstrução - ${p.nome}")
                     putExtra(Intent.EXTRA_TEXT, p.plano)
                 }, "Compartilhar plano"))
             })
@@ -549,12 +549,12 @@ class MainActivity : Activity() {
     private fun abaConstruir(c: LinearLayout, p: Projeto) {
         val cartao = cartao()
         cartao.addView(texto("Construir: desativado por enquanto", 17f, Tema.amarelo, true))
-        cartao.addView(texto("Decisao do Fernando: a IA nao constroi o aplicativo dentro do Crafting por enquanto. O Crafting faz as 6 etapas - estudar, prints, mapa, plano, comparar e IA de analise - e gera um pacote completo e organizado para enviar certinho para o Ujon construir.", 14f, Tema.suave))
+        cartao.addView(texto("Decisão do Fernando: a IA não constroi o aplicativo dentro do Crafting por enquanto. O Crafting faz as 6 etapas - estudar, prints, mapa, plano, comparar e IA de análise - e gera um pacote completo e organizado para enviar certinho para o Ujon construir.", 14f, Tema.suave))
         c.addView(cartao); c.espaco(this)
 
         val pacote = cartao()
         pacote.addView(texto("Pacote completo para o Ujon", 17f, Tema.texto, true))
-        pacote.addView(texto("Um zip organizado com: estudo da estrutura, todos os prints, mapa de telas/funcoes/dados, plano de reconstrucao, comparacao, esqueleto do projeto novo e instrucoes. Compartilhe e envie para o Ujon na conversa.", 14f, Tema.suave))
+        pacote.addView(texto("Um zip organizado com: estudo da estrutura, todos os prints, mapa de telas/funções/dados, plano de reconstrução, comparação, esqueleto do projeto novo e instruções. Compartilhe e envie para o Ujon na conversa.", 14f, Tema.suave))
         pacote.espaco(this)
         val estado = texto(p.registroConstrucao.ifBlank { "Nenhum pacote gerado ainda." }, 13f, Tema.suave)
         pacote.addView(botao("Gerar e compartilhar pacote completo", true) {
@@ -570,11 +570,11 @@ class MainActivity : Activity() {
                                 type = "application/zip"
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 putExtra(Intent.EXTRA_SUBJECT, "Crafting - pacote completo: ${p.nome}")
-                                putExtra(Intent.EXTRA_TEXT, "Ujon, pacote completo do estudo ${p.nome}: estudo, prints, mapa, plano e esqueleto. Construa a reconstrucao clean-room a partir dele.")
+                                putExtra(Intent.EXTRA_TEXT, "Ujon, pacote completo do estudo ${p.nome}: estudo, prints, mapa, plano e esqueleto. Construa a reconstrução clean-room a partir dele.")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }, "Enviar pacote para o Ujon"))
-                        }.onFailure { aviso("Pacote gerado, mas nao abriu o compartilhar: ${it.message}") }
-                    }.onFailure { estado.text = "Nao deu: ${it.message}" }
+                        }.onFailure { aviso("Pacote gerado, mas não abriu o compartilhar: ${it.message}") }
+                    }.onFailure { estado.text = "Não deu: ${it.message}" }
                 }
             }
         })
@@ -583,11 +583,11 @@ class MainActivity : Activity() {
         c.addView(pacote); c.espaco(this)
 
         val desativado = cartao()
-        desativado.addView(texto("Construcao por IA (desativada)", 15f, Tema.suave, true))
-        desativado.addView(texto("Gerar codigo com IA, enviar pro GitHub e corrigir build ficam desligados ate o Fernando liberar. O pacote acima e o caminho atual.", 13f, Tema.suave))
+        desativado.addView(texto("Construção por IA (desativada)", 15f, Tema.suave, true))
+        desativado.addView(texto("Gerar código com IA, enviar pro GitHub e corrigir build ficam desligados até o Fernando liberar. O pacote acima é o caminho atual.", 13f, Tema.suave))
         desativado.espaco(this, 8)
         desativado.linhaBotoes(this,
-            botao("Gerar codigo com IA") { aviso("Desativado por enquanto. Use o pacote completo para o Ujon.") },
+            botao("Gerar código com IA") { aviso("Desativado por enquanto. Use o pacote completo para o Ujon.") },
             botao("Enviar pro GitHub") { aviso("Desativado por enquanto. Use o pacote completo para o Ujon.") })
         c.addView(desativado)
     }
@@ -607,14 +607,14 @@ class MainActivity : Activity() {
             }
             c.addView(caixa, LinearLayout.LayoutParams(-1, -2)); c.espaco(this, 8)
         }
-        c.addView(texto("Compare a reconstrucao com os prints, tela por tela. So marque o que voce viu funcionando no aparelho.", 13f, Tema.suave))
+        c.addView(texto("Compare a reconstrução com os prints, tela por tela. So marque o que você viu funcionando no aparelho.", 13f, Tema.suave))
     }
 
     private fun abaIa(c: LinearLayout, p: Projeto) {
         val provedorAtual = Ia.provedor(this)
         val cartao = cartao()
         cartao.addView(texto("IA opcional", 17f, Tema.texto, true))
-        cartao.addView(texto("Gemini ou NVIDIA, uma ativa por vez, sem ordem automatica. A chave fica criptografada so neste aparelho. Sem chave, tudo funciona no modo local.", 14f, Tema.suave))
+        cartao.addView(texto("Gemini ou NVIDIA, uma ativa por vez, sem ordem automática. A chave fica criptografada só neste aparelho. Sem chave, tudo funciona no modo local.", 14f, Tema.suave))
         cartao.espaco(this)
         cartao.linhaBotoes(this,
             botao("Gemini", provedorAtual == "Gemini") { Ia.definirProvedor(this, "Gemini"); mostrarProjeto() },
@@ -628,13 +628,13 @@ class MainActivity : Activity() {
         cartao.linhaBotoes(this,
             botao("Salvar chave", true) {
                 Ia.salvarChave(this, provedorAtual, campoChave.text.toString())
-                aviso("Chave salva so neste aparelho"); mostrarProjeto()
+                aviso("Chave salva só neste aparelho"); mostrarProjeto()
             },
             botao("Apagar chave") { Ia.salvarChave(this, provedorAtual, ""); mostrarProjeto() })
         c.addView(cartao); c.espaco(this)
         val analise = cartao()
-        analise.addView(texto("Analise do estudo", 17f, Tema.texto, true))
-        analise.addView(texto("A IA le o estudo e o mapa e aponta telas, funcoes e dados que provavelmente faltam, riscos e ordem de construcao.", 14f, Tema.suave))
+        analise.addView(texto("Análise do estudo", 17f, Tema.texto, true))
+        analise.addView(texto("A IA lê o estudo e o mapa e aponta telas, funções e dados que provavelmente faltam, riscos e ordem de construção.", 14f, Tema.suave))
         analise.espaco(this)
         val resultado = texto("", 13f, Tema.suave)
         analise.addView(botao("Analisar com $provedorAtual", true) {
@@ -642,7 +642,7 @@ class MainActivity : Activity() {
             thread {
                 val r = runCatching { Ia.perguntar(this, Ia.instrucaoAnalise(p)) }
                 runOnUiThread {
-                    resultado.text = r.getOrElse { "Nao deu: ${it.message}" }
+                    resultado.text = r.getOrElse { "Não deu: ${it.message}" }
                 }
             }
         })

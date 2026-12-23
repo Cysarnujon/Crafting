@@ -28,21 +28,21 @@ object Pacote {
             val leiaMe = StringBuilder()
             leiaMe.append("# Pacote Crafting - ").append(p.nome).append("\n\n")
             leiaMe.append("Ujon, este pacote saiu do Crafting (as 6 etapas: estudar, prints, mapa, plano, comparar e IA).\n")
-            leiaMe.append("Construa a reconstrucao clean-room de ").append(p.nome)
-                .append(" a partir dele, com nome e visual proprios.\n")
-            leiaMe.append("Nada de codigo, logo, nome, texto ou conteudo do original.\n\n")
+            leiaMe.append("Construa a reconstrução clean-room de ").append(p.nome)
+                .append(" a partir dele, com nome e visual próprios.\n")
+            leiaMe.append("Nada de código, logo, nome, texto ou conteúdo do original.\n\n")
             leiaMe.append("## O que tem aqui\n")
             leiaMe.append("- 1-estudo/estrutura.md - estrutura publica do alvo\n")
             leiaMe.append("- 2-prints/ - prints das telas, com o nome de cada tela no arquivo\n")
             leiaMe.append("- 3-mapa/mapa.md e mapa.json - telas, funcoes e dados mapeados\n")
             leiaMe.append("- 4-plano/plano-de-reconstrucao.md - plano em modulos e ordem de construcao\n")
             leiaMe.append("- 5-comparar/comparacao.md - checklist de comparacao\n")
-            leiaMe.append("- 6-projeto/ - esqueleto Android novo ja gerado (modulos separados)\n")
+            leiaMe.append("- 6-projeto/ - esqueleto Android novo já gerado (módulos separados)\n")
             leiaMe.append("- projeto.json - dados completos do estudo\n\n")
             leiaMe.append("Alvo: ").append(p.nome)
             if (p.pacote.isNotBlank()) leiaMe.append(" (").append(p.pacote).append(")")
             if (p.versao.isNotBlank()) leiaMe.append(" ").append(p.versao)
-            leiaMe.append("\nOrigem do estudo: ").append(p.origem.ifBlank { "nao informada" })
+            leiaMe.append("\nOrigem do estudo: ").append(p.origem.ifBlank { "não informada" })
             leiaMe.append("\nPrints: ").append(p.prints.size)
                 .append(" - Itens no mapa: ").append(p.mapa.size).append("\n")
             zip.texto("LEIA-ME-para-o-Ujon.md", leiaMe.toString())
@@ -75,7 +75,7 @@ object Pacote {
             zip.texto("2-prints/prints.md", printsMd.toString())
 
             val mapaMd = StringBuilder()
-            listOf("Tela" to "Telas", "Funcao" to "Funcoes", "Dado" to "Dados").forEach { (tipo, titulo) ->
+            listOf("Tela" to "Telas", "Função" to "Funções", "Dado" to "Dados").forEach { (tipo, titulo) ->
                 val itens = p.mapa.filter { it.tipo == tipo }
                 mapaMd.append("# ").append(titulo).append(" (").append(itens.size).append(")\n\n")
                 itens.forEach { item ->
@@ -94,7 +94,7 @@ object Pacote {
 
             zip.texto("4-plano/plano-de-reconstrucao.md", Plano.gerar(p))
 
-            val comparacaoMd = StringBuilder("# Comparacao\n\n")
+            val comparacaoMd = StringBuilder("# Comparação\n\n")
             val itens = if (p.comparacao.isEmpty())
                 Plano.etapasComparacao.map { ComparacaoItem(it) } else p.comparacao
             itens.forEach {

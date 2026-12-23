@@ -36,3 +36,9 @@ Gemini ou NVIDIA, uma ativa por vez, chave guardada criptografada so no aparelho
 - O Crafting faz as 6 etapas (estudar, prints, mapa, plano, comparar e IA de analise) e gera um pacote completo e organizado para enviar certinho para o Ujon construir.
 - Pacote (zip) com pastas numeradas: LEIA-ME para o Ujon, 1-estudo, 2-prints (com nome de cada tela), 3-mapa (md e json), 4-plano, 5-comparar, 6-projeto (esqueleto Android novo em modulos) e projeto.json.
 - Compartilhar direto da aba Construir, com texto pronto para a conversa com o Ujon.
+
+## 1.3 - correção da IA NVIDIA e acentos
+
+- Modelo NVIDIA antigo (fim de vida, erro 410) trocado por modelo atual, com modelos reserva da mesma IA se um sair do ar.
+- Erros da IA em mensagem curta em português, sem JSON cru na tela.
+- Acentos corrigidos nos textos do aplicativo.

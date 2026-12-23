@@ -49,7 +49,7 @@ data class Projeto(
             o.optJSONArray("arquivosGerados")?.let { a -> for (i in 0 until a.length()) p.arquivosGerados.add(a.optString(i)) }
             p.criadoEm = o.optLong("criadoEm", System.currentTimeMillis())
             o.optJSONArray("prints")?.let { a -> for (i in 0 until a.length()) { val x = a.optJSONObject(i) ?: continue; p.prints.add(PrintItem(x.optString("arquivo"), x.optString("tela"), x.optString("nota"))) } }
-            o.optJSONArray("mapa")?.let { a -> for (i in 0 until a.length()) { val x = a.optJSONObject(i) ?: continue; p.mapa.add(MapaItem(x.optString("tipo"), x.optString("nome"), x.optString("detalhe"))) } }
+            o.optJSONArray("mapa")?.let { a -> for (i in 0 until a.length()) { val x = a.optJSONObject(i) ?: continue; p.mapa.add(MapaItem(x.optString("tipo").replace("Funcao","Função"), x.optString("nome"), x.optString("detalhe"))) } }
             o.optJSONArray("comparacao")?.let { a -> for (i in 0 until a.length()) { val x = a.optJSONObject(i) ?: continue; p.comparacao.add(ComparacaoItem(x.optString("nome"), x.optBoolean("feito"))) } }
             return p
         }

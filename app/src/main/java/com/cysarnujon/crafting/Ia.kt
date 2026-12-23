@@ -14,7 +14,18 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** IA opcional: Gemini OU NVIDIA, uma ativa por vez. Chave criptografada so no aparelho. */
+/** IA opcional: Gemini OU NVIDIA, uma ativa por vez. Chave criptografada só no aparelho. */
+class ErroIa(val codigo: Int) : Exception(mensagemErroIa(codigo))
+
+fun mensagemErroIa(codigo: Int): String = when (codigo) {
+    400 -> "A IA recusou o pedido. Tente de novo."
+    401, 403 -> "Chave da IA inválida ou sem acesso. Confira a chave."
+    404, 410 -> "Modelo da IA indisponível. Tente de novo."
+    429 -> "Limite da IA atingido. Espere um pouco e tente de novo."
+    in 500..599 -> "A IA está fora do ar agora. Tente mais tarde."
+    else -> "A IA não respondeu (erro $codigo). Tente de novo."
+}
+
 object Ia {
     private const val PREFS = "crafting_ia"
     private const val ALIAS = "crafting_chave_ia"
@@ -35,7 +46,7 @@ object Ia {
         prefs.edit().putString("chave_$provedor", criptografar(chave.trim())).apply()
     }
 
-    // Segredo generico (ex.: token do GitHub), mesmo cofre criptografado no aparelho.
+    // Segredo genérico (ex.: token do GitHub), mesmo cofre criptografado no aparelho.
     fun salvarSegredo(ctx: Context, nome: String, valor: String) {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (valor.isBlank()) prefs.edit().remove("segredo_$nome").apply()
@@ -80,7 +91,7 @@ object Ia {
         return String(cipher.doFinal(Base64.decode(partes[1], Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
-    /** Chamada em segundo plano. Devolve texto ou lanca excecao com motivo legivel. */
+    /** Chamada em segundo plano. Devolve texto ou lanca exceção com motivo legível. */
     fun perguntar(ctx: Context, instrucao: String): String {
         val provedor = provedor(ctx)
         val chave = chave(ctx, provedor) ?: throw IllegalStateException("Sem chave do $provedor. Cole a chave ou use o modo local.")
@@ -98,7 +109,7 @@ object Ia {
         val codigo = conexao.responseCode
         val fluxo = if (codigo in 200..299) conexao.inputStream else conexao.errorStream
         val resposta = fluxo?.bufferedReader()?.readText().orEmpty()
-        if (codigo !in 200..299) throw IllegalStateException("A IA respondeu $codigo: ${resposta.take(300)}")
+        if (codigo !in 200..299) throw ErroIa(codigo)
         return resposta
     }
 
@@ -116,36 +127,52 @@ object Ia {
         val partes = candidatos?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
         val texto = StringBuilder()
         if (partes != null) for (i in 0 until partes.length()) texto.append(partes.optJSONObject(i)?.optString("text").orEmpty())
-        if (texto.isBlank()) throw IllegalStateException("A IA nao devolveu texto.")
+        if (texto.isBlank()) throw IllegalStateException("A IA não devolveu texto.")
         return texto.toString()
     }
 
     private fun perguntarNvidia(chave: String, instrucao: String): String {
-        val corpo = JSONObject()
-            .put("model", "meta/llama-3.3-70b-instruct")
-            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", instrucao)))
-            .put("temperature", 0.4)
-            .toString()
-        val resposta = post(
-            "https://integrate.api.nvidia.com/v1/chat/completions",
-            corpo, mapOf("Authorization" to "Bearer $chave")
+        // Modelos atuais da NVIDIA; se um sair do ar (404/410), tenta o reserva da mesma IA.
+        val modelos = listOf(
+            "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "openai/gpt-oss-20b",
+            "deepseek-ai/deepseek-v4.1-flash",
+            "google/gemma-4-31b-it"
         )
-        val texto = JSONObject(resposta).optJSONArray("choices")?.optJSONObject(0)
-            ?.optJSONObject("message")?.optString("content").orEmpty()
-        if (texto.isBlank()) throw IllegalStateException("A IA nao devolveu texto.")
-        return texto
+        var ultimoErro: ErroIa? = null
+        for (modelo in modelos) {
+            try {
+                val corpo = JSONObject()
+                    .put("model", modelo)
+                    .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", instrucao)))
+                    .put("temperature", 0.4)
+                    .toString()
+                val resposta = post(
+                    "https://integrate.api.nvidia.com/v1/chat/completions",
+                    corpo, mapOf("Authorization" to "Bearer $chave")
+                )
+                val texto = JSONObject(resposta).optJSONArray("choices")?.optJSONObject(0)
+                    ?.optJSONObject("message")?.optString("content").orEmpty()
+                if (texto.isBlank()) throw IllegalStateException("A IA não devolveu texto.")
+                return texto
+            } catch (e: ErroIa) {
+                ultimoErro = e
+                if (e.codigo != 404 && e.codigo != 410) throw e
+            }
+        }
+        throw ultimoErro ?: IllegalStateException("A IA não respondeu. Tente de novo.")
     }
 
     fun instrucaoAnalise(p: Projeto): String = """
-        Voce ajuda numa reconstrucao clean-room de aplicativo Android.
-        Regra: nada de codigo, logo, nome, texto ou conteudo do original. So comportamento, telas, funcoes e dados observados.
-        Responda em portugues, direto, em topicos curtos:
+        Você ajuda numa reconstrução clean-room de aplicativo Android.
+        Regra: nada de código, logo, nome, texto ou conteúdo do original. Só comportamento, telas, funções e dados observados.
+        Responda em português, direto, em tópicos curtos:
         1. O que este aplicativo faz, pelo estudo abaixo.
-        2. Telas provaveis que ainda faltam mapear.
-        3. Funcoes provaveis que ainda faltam mapear.
+        2. Telas prováveis que ainda faltam mapear.
+        3. Funções prováveis que ainda faltam mapear.
         4. Dados que ele provavelmente guarda.
-        5. Riscos e limites da reconstrucao.
-        6. Ordem sugerida de construcao em modulos separados.
+        5. Riscos e limites da reconstrução.
+        6. Ordem sugerida de construção em módulos separados.
 
         ESTUDO E MAPA ATUAL:
         ${Plano.gerar(p).take(12000)}
