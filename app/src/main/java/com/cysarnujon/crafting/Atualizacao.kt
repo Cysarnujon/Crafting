@@ -110,7 +110,9 @@ class ProvedorArquivo : ContentProvider() {
         if (!arquivo.exists()) return null
         return ParcelFileDescriptor.open(arquivo, ParcelFileDescriptor.MODE_READ_ONLY)
     }
-    override fun getType(uri: Uri): String = "application/vnd.android.package-archive"
+    override fun getType(uri: Uri): String =
+        if (uri.lastPathSegment?.endsWith(".zip") == true) "application/zip"
+        else "application/vnd.android.package-archive"
     override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun delete(uri: Uri, s: String?, a: Array<out String>?): Int = 0

@@ -29,3 +29,10 @@ Gemini ou NVIDIA, uma ativa por vez, chave guardada criptografada so no aparelho
 - Captura automatica por acessibilidade: navegando no aplicativo alvo, cada tela vira print e textos visiveis guardados no aparelho; importar captura monta telas, funcoes, prints, mapa e plano sozinho.
 - Importar prints de uma pasta inteira, com nome da tela e mapa automaticos.
 - Atualizar o Crafting por dentro do app: verifica a ultima release no GitHub (silencioso uma vez por dia), baixa o APK com progresso e abre a instalacao por cima.
+
+## 1.2 - pacote completo para o Ujon (Construir desativado)
+
+- Decisao do Fernando: construir por IA dentro do Crafting fica desativado por enquanto, visivel na aba Construir.
+- O Crafting faz as 6 etapas (estudar, prints, mapa, plano, comparar e IA de analise) e gera um pacote completo e organizado para enviar certinho para o Ujon construir.
+- Pacote (zip) com pastas numeradas: LEIA-ME para o Ujon, 1-estudo, 2-prints (com nome de cada tela), 3-mapa (md e json), 4-plano, 5-comparar, 6-projeto (esqueleto Android novo em modulos) e projeto.json.
+- Compartilhar direto da aba Construir, com texto pronto para a conversa com o Ujon.

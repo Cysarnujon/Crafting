@@ -376,7 +376,7 @@ class MainActivity : Activity() {
         val c = coluna()
         cabecalho(c, p.nome, listOf(p.origem, p.pacote, p.versao).filter { it.isNotBlank() }.joinToString(" - "))
         c.addView(botao("Voltar aos estudos") { mostrarInicio() }); c.espaco(this, 12)
-        val abas = listOf("Estudo", "Prints", "Mapa", "Plano", "Comparar", "IA")
+        val abas = listOf("Estudo", "Prints", "Mapa", "Plano", "Construir", "Comparar", "IA")
         var i = 0
         while (i < abas.size) {
             val grupo = abas.subList(i, minOf(i + 3, abas.size))
@@ -389,6 +389,7 @@ class MainActivity : Activity() {
             "Prints" -> abaPrints(c, p)
             "Mapa" -> abaMapa(c, p)
             "Plano" -> abaPlano(c, p)
+            "Construir" -> abaConstruir(c, p)
             "Comparar" -> abaComparar(c, p)
             "IA" -> abaIa(c, p)
         }
@@ -542,6 +543,53 @@ class MainActivity : Activity() {
         val cartao = cartao()
         cartao.addView(texto(if (p.plano.isBlank()) Plano.gerar(p) else p.plano, 13f, Tema.suave))
         c.addView(cartao)
+    }
+
+
+    private fun abaConstruir(c: LinearLayout, p: Projeto) {
+        val cartao = cartao()
+        cartao.addView(texto("Construir: desativado por enquanto", 17f, Tema.amarelo, true))
+        cartao.addView(texto("Decisao do Fernando: a IA nao constroi o aplicativo dentro do Crafting por enquanto. O Crafting faz as 6 etapas - estudar, prints, mapa, plano, comparar e IA de analise - e gera um pacote completo e organizado para enviar certinho para o Ujon construir.", 14f, Tema.suave))
+        c.addView(cartao); c.espaco(this)
+
+        val pacote = cartao()
+        pacote.addView(texto("Pacote completo para o Ujon", 17f, Tema.texto, true))
+        pacote.addView(texto("Um zip organizado com: estudo da estrutura, todos os prints, mapa de telas/funcoes/dados, plano de reconstrucao, comparacao, esqueleto do projeto novo e instrucoes. Compartilhe e envie para o Ujon na conversa.", 14f, Tema.suave))
+        pacote.espaco(this)
+        val estado = texto(p.registroConstrucao.ifBlank { "Nenhum pacote gerado ainda." }, 13f, Tema.suave)
+        pacote.addView(botao("Gerar e compartilhar pacote completo", true) {
+            estado.text = "Montando o pacote..."
+            thread {
+                val r = runCatching { Construcao.exportarPacote(this, p) }
+                runOnUiThread {
+                    r.onSuccess { arquivo ->
+                        estado.text = p.registroConstrucao
+                        val uri = Uri.parse("content://${packageName}.arquivos/${arquivo.name}")
+                        runCatching {
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                type = "application/zip"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                putExtra(Intent.EXTRA_SUBJECT, "Crafting - pacote completo: ${p.nome}")
+                                putExtra(Intent.EXTRA_TEXT, "Ujon, pacote completo do estudo ${p.nome}: estudo, prints, mapa, plano e esqueleto. Construa a reconstrucao clean-room a partir dele.")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }, "Enviar pacote para o Ujon"))
+                        }.onFailure { aviso("Pacote gerado, mas nao abriu o compartilhar: ${it.message}") }
+                    }.onFailure { estado.text = "Nao deu: ${it.message}" }
+                }
+            }
+        })
+        pacote.espaco(this, 8)
+        pacote.addView(estado)
+        c.addView(pacote); c.espaco(this)
+
+        val desativado = cartao()
+        desativado.addView(texto("Construcao por IA (desativada)", 15f, Tema.suave, true))
+        desativado.addView(texto("Gerar codigo com IA, enviar pro GitHub e corrigir build ficam desligados ate o Fernando liberar. O pacote acima e o caminho atual.", 13f, Tema.suave))
+        desativado.espaco(this, 8)
+        desativado.linhaBotoes(this,
+            botao("Gerar codigo com IA") { aviso("Desativado por enquanto. Use o pacote completo para o Ujon.") },
+            botao("Enviar pro GitHub") { aviso("Desativado por enquanto. Use o pacote completo para o Ujon.") })
+        c.addView(desativado)
     }
 
     private fun abaComparar(c: LinearLayout, p: Projeto) {

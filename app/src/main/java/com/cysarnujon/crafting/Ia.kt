@@ -35,6 +35,19 @@ object Ia {
         prefs.edit().putString("chave_$provedor", criptografar(chave.trim())).apply()
     }
 
+    // Segredo generico (ex.: token do GitHub), mesmo cofre criptografado no aparelho.
+    fun salvarSegredo(ctx: Context, nome: String, valor: String) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (valor.isBlank()) prefs.edit().remove("segredo_$nome").apply()
+        else prefs.edit().putString("segredo_$nome", criptografar(valor.trim())).apply()
+    }
+    fun temSegredo(ctx: Context, nome: String): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("segredo_$nome")
+    fun lerSegredo(ctx: Context, nome: String): String? {
+        val guardado = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("segredo_$nome", null) ?: return null
+        return runCatching { descriptografar(guardado) }.getOrNull()
+    }
+
     private fun chave(ctx: Context, provedor: String): String? {
         val guardada = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("chave_$provedor", null) ?: return null
         return runCatching { descriptografar(guardada) }.getOrNull()
